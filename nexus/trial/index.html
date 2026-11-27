@@ -43,7 +43,7 @@ function welcome(){const box=document.getElementById("messages");if(!box||chat.l
 function paint(){const box=document.getElementById("messages");if(!box)return;box.innerHTML=chat.map(x=>'<div class="bubble '+(x.role==="me"?"me":"ai")+'">'+esc(x.text)+'</div>').join("");box.scrollTop=box.scrollHeight}
 async function send(){
  if(!active())return render();
- const input=document.getElementById("chatInput"),msg=input.value.trim();if(!msg)return;
+ const input=onclick="document.getElementById(&quot;chatInput&quot;).focus()",msg=input.value.trim();if(!msg)return;
  chat.push({role:"me",text:msg});input.value="";paint();
  const status=document.getElementById("leadStatus");if(status)status.textContent="AI sedang membaca konteks...";
  const name=document.getElementById("leadName")?.value.trim()||"",phone=document.getElementById("leadPhone")?.value.trim()||"",consent=Boolean(document.getElementById("consent")?.checked);
