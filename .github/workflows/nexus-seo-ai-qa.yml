@@ -14,6 +14,7 @@ on:
     branches: ["main"]
     paths:
       - "index.html"
+      - ".github/workflows/nexus-seo-ai-qa.yml"
       - "demand/**"
       - "rental-mobil-*.html"
       - "panduan-*.html"
