@@ -112,3 +112,21 @@ Production remains read-only until its separate release authorization is recorde
 - No production penetration test was run.
 
 **Release decision: BLOCKED.** The next implementation target is an isolated, cost-approved staging environment and a staged remediation/test package, beginning with the AI trust boundary and accounting authorization controls.
+
+
+## 9. Application surface and pilot UX readiness
+
+Read-only inspection of the current `main` application source found:
+
+- The NEXUS app shell exposes tenant/operational administration sections such as User, Role & Permission, Organization, Branch, System Setting, Pricing Setting, Integration, API and Audit Log.
+- The inspected NEXUS navigation and admin application source did not expose a distinct platform-wide Super Admin workspace for global tenant lifecycle, license lifecycle, subscription/trial enforcement, platform-wide module entitlements or global system health. Existing tenant administration must not be represented as completed platform Super Admin functionality.
+- The NEXUS frontend configuration points to the Production Supabase URL and uses a browser publishable key. A publishable key is expected to be browser-visible; it is not a service-role secret. The production URL binding means this live app shell must not be used for synthetic write tests.
+- The “Coba NEXUS 7 Hari — Tanpa Login” page inspected is a separate local demo surface using browser local storage; no Supabase client or API fetch was found in that page. It is not evidence of a provisioned, tenant-isolated SaaS trial with server-enforced expiry, license entitlements or auditable onboarding.
+
+These are findings about the inspected app shell and trial page, not a claim that no related backend code exists anywhere in the repository. The global platform control center and commercial trial/license lifecycle remain unverified/incomplete.
+
+## 10. Existing QA workflow gap
+
+The current `.github/workflows/staging-qa.yml` is bound only to the legacy branch `staging/transmind-ui-next-20260923`. It checks a small set of static HTML markers and a production-deploy guard. It does not run backend authorization, RLS, cross-tenant, accounting, Edge Function, GPS, backup/restore or subscription lifecycle tests.
+
+The Production deployment workflow runs on pushes to `main`. The audit PR branch is not a Production deployment and had no PR-triggered workflow runs or commit statuses at verification time. A dedicated, non-production integration-test pipeline is required before pilot acceptance.
