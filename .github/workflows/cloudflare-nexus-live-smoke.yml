@@ -63,7 +63,7 @@ jobs:
             head -c 2000 "$page"
             exit 1
           }
-          grep -Eiq 'id=["'\''"]nav["'\''"]|TRANSMIND NEXUS' "$page" || {
+          grep -qi 'TRANSMIND NEXUS' "$page" || {
             echo "::error::Konten inti Nexus tidak ditemukan."
             exit 1
           }
