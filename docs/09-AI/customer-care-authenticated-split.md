@@ -1,41 +1,61 @@
-# TransMind Customer Care — secure rollout
+# TransMind security and staging status
 
-## Boundary
+## Current deployment
 
-- `transmind-ai-public` is the unauthenticated website chat endpoint. It classifies the request and returns safe guidance only. It has no Supabase service-role key, no Customer Care table access, no customer lookup, and no CRM write path.
-- `transmind-ai-crm` is an authenticated staff endpoint. Gateway JWT verification is enabled; the handler also calls `auth.getUser(token)`, checks `admin.manage`, resolves `current_organization_id()`, and only then uses the service-role client for tenant-scoped writes.
-- Public chat intentionally does not persist customer identity, memory, booking state, or lead data. A staff member must explicitly capture a lead through the authenticated CRM endpoint.
-- Customer Care tables are tenant-scoped by `organization_id`; browser access is authenticated + `admin.manage` + current organization. Anonymous table access and scheduler execution are revoked.
-- Follow-up processing only marks consented due items as `admin_ready`. It does not send WhatsApp messages or perform external delivery.
+- The public Worker site and Nexus application are live on `https://transmind-nusantara-rental-mobil.panaungan22.workers.dev/` and `/nexus/`.
+- GitHub Actions verifies HTTP 200 for the Worker root, Nexus page, and favicon.
+- No custom domain is owned/configured yet. The brand domain referenced by existing SEO metadata returns 404; no DNS or route was changed.
+- GitHub Pages remains disabled.
 
-## Staging status
+## Important environment distinction
 
-The migrations `customer_care_tenant_staging` and `accounting_server_transition_guards` have been applied to the isolated Supabase development project `unbysxbtzuncifugiqql`. No production database or production Edge Function was changed.
+The connected Supabase project `TRANSMIND-DEVELOPMENT` (`unbysxbtzuncifugiqql`) is a development sandbox, **not a schema-faithful copy of production**.
 
-The two new Edge Functions are deployed only to development:
-- `transmind-ai-public`: `verify_jwt=false`, intentionally public and read/write-free.
-- `transmind-ai-crm`: `verify_jwt=true`, staff-only.
+Its schema uses `organizations`, `profiles`, `ledger_accounts`, `ar_invoices`, and `ap_bills`. Production currently uses a different model including `nexus_org_units`, `nexus_business_units`, `ledger_entries`, `transactions`, `refunds`, and `user_profiles`.
 
-## Accounting and reconciliation controls
+Therefore:
+- Acceptance tests below prove behavior only in the development sandbox.
+- The sandbox migrations are stored under `supabase/staging-migrations/`, outside the Supabase CLI production migration path.
+- The development-only CRM Edge Function is stored under `supabase/staging-functions/`, outside `supabase/functions/`.
+- **Do not apply sandbox migrations or deploy the sandbox CRM function to production.**
+- A true production-shaped staging branch has not been created. The production project currently has no branches; creating one may incur hourly compute charges and requires explicit cost approval.
 
-- Journal posting requires a tenant organization, an open/reopened accounting period, at least two journal lines, balanced non-zero debit/credit totals, and ledger accounts belonging to the same organization (or a shared account).
-- Payment status transitions require a payment and its booking to share the same organization. Existing valid status transitions remain enforced.
-- Both transition functions remain executable only by `service_role`; `anon` and `authenticated` cannot call them directly.
-- AR/AP summary views use `security_invoker=true`; the acceptance test verifies that RLS hides other organizations.
-- Development now has a tenant-scoped bank reconciliation foundation: statement batches, statement lines, one-to-one matching against PAID payments/settlements, and a closing-balance check. Only finance managers in the current organization can match/finalize; finalized batches cannot be edited through browser RLS.
-- The bank reconciliation acceptance test reconciles a synthetic +Rp500.000 customer payment and -Rp150.000 partner settlement against a Rp1.000.000 opening balance, yielding Rp1.350.000 closing balance. All fixtures roll back.
+## Development sandbox changes and test evidence
 
-## Release gate
+The following were applied only to `TRANSMIND-DEVELOPMENT`:
 
-Do not switch the production website endpoint or deploy these functions to production until:
-1. staging SQL acceptance tests pass;
-2. Deno checks and repository CI pass;
-3. browser integration is updated to use the public endpoint for chat and authenticated endpoint only for staff lead capture;
-4. production migration/backfill plan for legacy Customer Care rows is reviewed, including organization ownership for historical rows;
-5. production rollout and rollback are explicitly approved.
+1. Tenant-scoped Customer Care tables for leads, follow-ups, learning, and memory. Authenticated table access requires current organization and `admin.manage`; anonymous access is revoked.
+2. A public AI endpoint with no service-role key, no CRM table access, no customer lookup, and no CRM writes.
+3. A separate authenticated CRM endpoint. Gateway JWT verification is enabled; the handler calls `auth.getUser(token)`, checks `admin.manage`, resolves `current_organization_id()`, and only then performs tenant-scoped writes.
+4. Journal posting requires an open period, at least two lines, balanced non-zero debit/credit, and accounts belonging to the journal organization or shared accounts.
+5. Payment transitions reject payment/booking organization mismatch. Server-only posting functions remain unavailable to `anon` and `authenticated`.
+6. Bank reconciliation tables and RPCs match PAID payments/settlements, validate the closing balance, and lock reconciled batches through RLS.
+7. All 26 reporting/console views flagged as SECURITY DEFINER in the development sandbox now use `security_invoker=true`. Growth prospects and audit logs are tenant/permission scoped. Global Growth automation RPCs are service-role only.
+8. Booking assignment and booking status transition RPCs now filter both reads and writes by the caller's current organization. Tenant ADMIN cannot assign OWNER; self role changes/deactivation and removal of the last active OWNER are blocked.
 
-## Known limitations
+Rollback-only acceptance tests executed in the development sandbox:
+- Customer Care RLS: own-tenant rows visible; cross-tenant reads and updates return zero; anon access denied.
+- Reporting views: cross-tenant booking, customer, fleet, partner, Growth, audit, and activity rows are hidden.
+- Booking RPCs: cross-tenant transition and assignment return unsuccessful results; global Growth workers are not executable by authenticated users.
+- Accounting: balanced journal accepted; unbalanced, closed-period, and cross-tenant account posting rejected; AR/AP balances correct; payment event idempotent; settlement fixture accepted.
+- Bank reconciliation: opening Rp1.000.000 + net movement Rp350.000 = closing Rp1.350.000; both statement lines matched; batch reconciled; anon table/RPC access denied.
+- Role assignment: tenant ADMIN cannot promote itself to OWNER.
+- All fixtures are wrapped in `BEGIN ... ROLLBACK`; no persistent test data remains.
 
-- The current website config still targets the legacy production `transmind-ai` endpoint. It is intentionally unchanged so the live website is not pointed at a function that has not been deployed to production.
-- The public chat response currently uses deterministic guidance and does not calculate exact price/availability. This is deliberate until a safe public read model and rate limiting are provided.
-- Development database currently lacks the separate transaction/refund domain tables from later production work. Tests cover existing payments, journal, AR/AP, settlement, accounting posting queue, and the new staging reconciliation foundation. Refund lifecycle and a production bank-statement import connector remain unverified.
+## Production blockers — not yet changed
+
+- Production Edge Function `transmind-ai` is still the legacy deployment with `verify_jwt=false` and service-role operations. The website config still points to it. The new split endpoints have not been deployed to production and the frontend has not been switched.
+- Production Customer Care tables do not match the development schema. A production-shaped staging branch and an explicit legacy data ownership/backfill plan are required before deploying the CRM endpoint or RLS migrations.
+- Production booking, finance, and role RPCs need the same tenant-boundary audit against their actual production schema. Development RPC fixes must not be assumed to cover production.
+- Public booking creation and booking-driver-card lookup remain intentionally public RPCs; tenant routing and abuse/rate-limit controls need a separate review.
+- Bank reconciliation is a development backend foundation only. Bank statement import connector and user interface are not yet implemented.
+- Refund lifecycle and the production transaction domain have not been acceptance-tested.
+
+## Release gates
+
+Do not switch production traffic or apply database changes until:
+1. A production-shaped staging branch is provisioned and its cost is approved.
+2. Production schema migrations are authored against the actual production tables, not copied from the development sandbox.
+3. Public AI and authenticated CRM endpoints are adapted to the production Customer Care schema.
+4. Production RPC/RLS tests pass for cross-tenant reads, writes, role changes, bookings, and finance.
+5. A rollback plan and explicit production rollout approval are recorded.
