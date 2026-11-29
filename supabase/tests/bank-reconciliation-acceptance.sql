@@ -83,8 +83,18 @@ group by b.id;
 
 reset role;
 select
+  b.status as batch_status,
+  b.opening_balance,
+  coalesce(sum(l.amount),0) as statement_movement,
+  b.closing_balance,
+  count(*) filter (where l.match_status='MATCHED') as matched_lines,
+  count(*) filter (where l.match_status='UNMATCHED') as unmatched_lines,
   has_table_privilege('anon','public.bank_reconciliation_batches','select') as anon_can_read_batches,
   has_table_privilege('anon','public.bank_statement_lines','select') as anon_can_read_lines,
   has_function_privilege('anon','public.match_bank_statement_line(uuid,uuid,uuid)','execute') as anon_can_match,
-  has_function_privilege('anon','public.finalize_bank_reconciliation_batch(uuid)','execute') as anon_can_finalize;
+  has_function_privilege('anon','public.finalize_bank_reconciliation_batch(uuid)','execute') as anon_can_finalize
+from public.bank_reconciliation_batches b
+left join public.bank_statement_lines l on l.batch_id=b.id and l.organization_id=b.organization_id
+where b.id=current_setting('test.recon_batch')::uuid
+group by b.id;
 rollback;
