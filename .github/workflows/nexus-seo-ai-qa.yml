@@ -20,7 +20,6 @@ on:
       - "panduan-*.html"
       - "supabase/functions/transmind-ai/**"
       - "supabase/functions/transmind-ai-public/**"
-      - "supabase/functions/transmind-ai-crm/**"
       - "supabase/staging-functions/**"
       - "supabase/staging-migrations/**"
       - "supabase/migrations/**"
@@ -76,6 +75,10 @@ jobs:
           grep -q 'rollback;' supabase/tests/admin-role-escalation-acceptance.sql
           grep -q 'rollback;' supabase/tests/reporting-view-rls-acceptance.sql
           grep -q 'security_invoker = true' supabase/staging-migrations/20261129000500_tenant_scope_reporting_views.sql
+          grep -q 'organization_id=v_org' supabase/staging-migrations/20261129000600_tenant_guard_booking_growth_rpcs.sql
+          grep -q 'Only OWNER or SUPER_ADMIN can assign OWNER' supabase/staging-migrations/20261129000800_harden_admin_role_assignment.sql
+          grep -q 'rollback;' supabase/tests/reporting-view-rls-acceptance.sql
+          grep -q 'rollback;' supabase/tests/admin-role-escalation-acceptance.sql
           grep -q 'bank_reconciliation_batches' supabase/staging-migrations/20261129000400_bank_reconciliation_tenant_staging.sql
           grep -q 'finalize_bank_reconciliation_batch' supabase/staging-migrations/20261129000400_bank_reconciliation_tenant_staging.sql
           grep -q 'rollback;' supabase/tests/bank-reconciliation-acceptance.sql
