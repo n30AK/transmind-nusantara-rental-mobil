@@ -6,6 +6,8 @@
 - `transmind-ai-crm` is an authenticated staff endpoint. Gateway JWT verification is enabled; the handler also calls `auth.getUser(token)`, checks `admin.manage`, resolves `current_organization_id()`, and only then uses the service-role client for tenant-scoped writes.
 - Public chat intentionally does not persist customer identity, memory, booking state, or lead data. A staff member must explicitly capture a lead through the authenticated CRM endpoint.
 - Customer Care tables are tenant-scoped by `organization_id`; browser access is authenticated + `admin.manage` + current organization. Anonymous table access and scheduler execution are revoked.
+- All 26 pre-existing reporting/console views that were flagged as SECURITY DEFINER have been converted to `security_invoker=true` in staging. Anonymous access to those views is revoked. The booking read policy now requires `booking.view` for staff, available fleet access is split between anonymous availability and authenticated tenant fleet, Growth prospects are tenant + BI permission scoped, and audit records require tenant + `audit.view`.
+- Five internal Growth queue/telemetry tables remain RLS-enabled with no user policy by design; direct anon/authenticated privileges are revoked and service-role access is retained.
 - Follow-up processing only marks consented due items as `admin_ready`. It does not send WhatsApp messages or perform external delivery.
 
 ## Staging status
@@ -24,6 +26,7 @@ The two new Edge Functions are deployed only to development:
 - AR/AP summary views use `security_invoker=true`; the acceptance test verifies that RLS hides other organizations.
 - Development now has a tenant-scoped bank reconciliation foundation: statement batches, statement lines, one-to-one matching against PAID payments/settlements, and a closing-balance check. Only finance managers in the current organization can match/finalize; finalized batches cannot be edited through browser RLS.
 - The bank reconciliation acceptance test reconciles a synthetic +Rp500.000 customer payment and -Rp150.000 partner settlement against a Rp1.000.000 opening balance, yielding Rp1.350.000 closing balance. All fixtures roll back.
+- Reporting-view RLS acceptance test confirms cross-tenant rows are hidden from booking, customer, fleet, partner, Growth, audit, and recent-activity views; dashboard/booking pipeline/fleet BI totals agree with the caller-visible base tables.
 
 ## Release gate
 
@@ -33,6 +36,11 @@ Do not switch the production website endpoint or deploy these functions to produ
 3. browser integration is updated to use the public endpoint for chat and authenticated endpoint only for staff lead capture;
 4. production migration/backfill plan for legacy Customer Care rows is reviewed, including organization ownership for historical rows;
 5. production rollout and rollback are explicitly approved.
+
+## Remaining security review
+
+- Supabase's development advisor now reports zero SECURITY DEFINER views. It still reports three intentionally public SECURITY DEFINER RPCs for booking creation and booking-driver-card lookup; those public contracts need separate abuse/rate-limit review.
+- Authenticated SECURITY DEFINER RPCs remain in the existing Nexus admin, fleet, and Growth workflows. They were not all rewritten in this change; each needs a permission/tenant review before a multi-tenant commercial pilot.
 
 ## Known limitations
 
