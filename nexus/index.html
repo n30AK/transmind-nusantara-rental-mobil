@@ -53,9 +53,31 @@ const MENU=[
 ];
 const ICONS=['🏠','📥','🚗','👥','📢','🤝','💰','📊','🔮','📈','⚙️','📦','👨‍💼','📁','🤖','⚙️'];
 const META={
-'dashboard':['Dasbor Eksekutif','Pusat Kendali','Keputusan bisnis dari data transaksi, operasi, keuangan dan forecast.'],'dashboard-ops':['Dasbor Operasional','Dasbor','Kendali pekerjaan dan kesiapan operasional.'],'dashboard-sales':['Dasbor Penjualan','Dasbor','Pipeline, conversion dan sumber transaksi.'],'dashboard-finance':['Dasbor Keuangan','Dasbor','Pendapatan, collection, expense dan posisi kas.'],
-'booking':['Semua Booking','Transaksi','Kelola seluruh booking dan status transaksi.'],'booking-new':['Booking Baru','Transaksi','Buat transaksi baru melalui workflow booking resmi.'],'calendar':['Kalender Rental','Transaksi','Jadwal rental dan pemantauan konflik waktu.'],
-'fleet':['Dashboard Armada','Armada','Ketersediaan, kondisi, assignment dan utilisasi armada.'],'crm':['Customer Dashboard','Customer / CRM','Customer Master, lifecycle dan customer value.'],'sales':['Lead Management','Sales & Marketing','Demand, lead dan pipeline penjualan.'],'social-content':['Studio Konten Media Sosial','Penjualan & Pemasaran','Riset demand → brief → caption → script → CTA → atribusi konten social media.'],'partner':['Dasbor Mitra','Mitra','Supply partner, booking, revenue dan settlement.'],'finance':['Dasbor Keuangan','Keuangan','Kontrol pendapatan, pembayaran, piutang, expense dan cash flow.'],'reports':['Pusat Laporan','Laporan','Pusat laporan bisnis dengan periode dan export.'],'forecast':['Dasbor Peramalan','Peramalan','Forecast booking, revenue, demand, fleet, customer dan cash flow.'],'bi':['Intelijen Bisnis Eksekutif','Intelijen Bisnis','Analitik untuk memahami kinerja dan kualitas bisnis.'],'operations':['Dasbor Operasional','Operasional','Work center untuk task, workflow dan eksekusi lapangan.'],'procurement':['Pemasok','Pengadaan & Persediaan','Pengadaan, vendor, spare part dan inventory.'],'hr':['Pegawai','SDM & Organisasi','Data organisasi dan tenaga kerja.'],'documents':['Dokumen Pelanggan','Dokumen','Dokumen customer, kendaraan dan transaksi.'],'ai':['Penasihat Bisnis AI','Intelijen AI','Decision support, anomaly dan recommended actions.'],'ai-customer-service':['Layanan Pelanggan AI','Intelijen AI','Customer care, lead capture, booking rescue dan human handoff.'],'admin':['Pengguna','Administrasi','Kontrol akses, konfigurasi dan audit.'],'seo-live':['SEO & Trafik Langsung','SEO & Trafik','Demand intelligence, geo-intent, conversion rescue dan channel readiness dari data nyata Nexus.']};
+'dashboard':['Dasbor Eksekutif','Pusat Kendali','Keputusan bisnis dari data transaksi, operasional, keuangan, dan peramalan.'],
+'dashboard-ops':['Dasbor Operasional','Dasbor','Kendali pekerjaan dan kesiapan operasional.'],
+'dashboard-sales':['Dasbor Penjualan','Dasbor','Alur prospek, konversi, dan sumber transaksi.'],
+'dashboard-finance':['Dasbor Keuangan','Dasbor','Pendapatan, penerimaan pembayaran, pengeluaran, dan posisi kas.'],
+'booking':['Semua Pemesanan','Transaksi','Kelola seluruh pemesanan dan status transaksi.'],
+'booking-new':['Pemesanan Baru','Transaksi','Buat transaksi baru melalui alur pemesanan resmi.'],
+'calendar':['Kalender Rental','Transaksi','Jadwal rental dan pemantauan konflik waktu.'],
+'fleet':['Dasbor Armada','Armada','Ketersediaan, kondisi, penugasan, dan pemanfaatan armada.'],
+'crm':['Dasbor Pelanggan','Pelanggan / CRM','Data induk pelanggan, siklus hubungan, dan nilai pelanggan.'],
+'sales':['Pengelolaan Prospek','Penjualan & Pemasaran','Permintaan, prospek, dan alur penjualan.'],
+'social-content':['Studio Konten Media Sosial','Penjualan & Pemasaran','Riset permintaan, ringkasan konten, takarir, naskah, ajakan bertindak, dan atribusi konten.'],
+'partner':['Dasbor Mitra','Mitra','Pasokan mitra, pemesanan, pendapatan, dan penyelesaian pembayaran.'],
+'finance':['Dasbor Keuangan','Keuangan','Kendali pendapatan, pembayaran, piutang, pengeluaran, dan arus kas.'],
+'reports':['Pusat Laporan','Laporan','Pusat laporan bisnis berdasarkan periode dan ekspor.'],
+'forecast':['Dasbor Peramalan','Peramalan','Peramalan pemesanan, pendapatan, permintaan, armada, pelanggan, dan arus kas.'],
+'bi':['Intelijen Bisnis Eksekutif','Intelijen Bisnis','Analisis untuk memahami kinerja dan kualitas bisnis.'],
+'operations':['Dasbor Operasional','Operasional','Pusat kerja untuk tugas, alur kerja, dan pelaksanaan lapangan.'],
+'procurement':['Pemasok','Pengadaan & Persediaan','Pengadaan, pemasok, suku cadang, dan persediaan.'],
+'hr':['Pegawai','SDM & Organisasi','Data organisasi dan tenaga kerja.'],
+'documents':['Dokumen Pelanggan','Dokumen','Dokumen pelanggan, kendaraan, dan transaksi.'],
+'ai':['Penasihat Bisnis AI','Intelijen AI','Dukungan keputusan, deteksi anomali, dan rekomendasi tindakan.'],
+'ai-customer-service':['Layanan Pelanggan AI','Intelijen AI','Layanan pelanggan, pencatatan prospek, penyelamatan pemesanan, dan pengalihan ke petugas.'],
+'admin':['Pengguna','Administrasi','Pengendalian akses, konfigurasi, dan audit.'],
+'seo-live':['SEO & Trafik Langsung','SEO & Trafik','Intelijen permintaan, niat pencarian lokasi, pemulihan konversi, dan kesiapan kanal dari data NEXUS.']
+};
 function buildNav(){const nav=$('nav');nav.innerHTML=MENU.map((g,i)=>`<div class="nav-section" data-group="${i}"><button class="nav-main" type="button"><span>${ICONS[i]}</span><span>${g[0]}</span><span class="arrow">›</span></button><div class="submenu">${g[1].map(([id,label])=>`<button data-page="${id}" type="button">${esc(label)}</button>`).join('')}</div></div>`).join('');document.querySelectorAll('.nav-main').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));document.querySelectorAll('.submenu button').forEach(b=>b.onclick=()=>{showPage(b.dataset.page);setMobileNav(false)});document.querySelector('.nav-section')?.classList.add('open')}
 function pageMeta(id){if(META[id])return META[id];const parts=id.split('-');let group=MENU.find(g=>g[1].some(x=>x[0]===id));let label=group?.[1].find(x=>x[0]===id)?.[1]||id;return [label,group?.[0]||'NEXUS',`Workspace ${label} dalam modul ${group?.[0]||'NEXUS'}.`]}
 function shell(id){const [title,group,desc]=pageMeta(id);return `<section id="page-${id}" class="page"><div class="hero"><div><div class="eyebrow">${esc(group)}</div><div class="title">${esc(title)}</div><div class="desc">${esc(desc)}</div></div><div class="hero-actions">${id==='booking'?'<button class="primary" onclick="openBooking()">＋ Booking Baru</button>':''}<button class="secondary" onclick="refreshCurrent()">↻ Refresh</button></div></div><div id="content-${id}"></div></section>`}
