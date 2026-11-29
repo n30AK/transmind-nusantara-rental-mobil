@@ -42,10 +42,18 @@ Rollback-only acceptance tests executed in the development sandbox:
 - Role assignment: tenant ADMIN cannot promote itself to OWNER.
 - All fixtures are wrapped in `BEGIN ... ROLLBACK`; no persistent test data remains.
 
+## Production audit — read-only findings
+
+- Production Customer Care currently has 0 leads, 0 follow-up rows, 0 learning rows, and 0 memory rows. This means no existing Customer Care records need a data migration today.
+- Production currently has one active `user_profiles` role (`director`); `nexus_org_units`, `nexus_business_units`, and `nexus_employees` have zero active rows. User-to-organization membership is not yet modeled in `user_profiles`.
+- Production Customer Care policies for leads, follow-ups, and learning still use `USING (true)` / `WITH CHECK (true)` for `authenticated`. The memory table has RLS enabled but no policy. A read-only simulation confirmed the current director passes `has_permission('admin.manage')`; it did not modify rows.
+- The already-merged admin-only migration `20261129000100_customer_care_admin_only_rls.sql` is present in the repository but is not applied to production. It would reduce broad authenticated access to admin-managed access, but it does not by itself provide tenant isolation.
+- The production permission helper currently grants all permission codes to owner/admin/director roles and narrower lists to manager/operations/finance/sales. It is role-based, not organization-membership based.
+
 ## Production blockers — not yet changed
 
 - Production Edge Function `transmind-ai` is still the legacy deployment with `verify_jwt=false` and service-role operations. The website config still points to it. The new split endpoints have not been deployed to production and the frontend has not been switched.
-- Production Customer Care tables do not match the development schema. A production-shaped staging branch and an explicit legacy data ownership/backfill plan are required before deploying the CRM endpoint or RLS migrations.
+- Production Customer Care tables do not match the development schema and currently have no organization key. A production-shaped staging branch, user-to-org membership design, and explicit ownership/backfill plan are required before deploying tenant RLS or the CRM endpoint.
 - Production booking, finance, and role RPCs need the same tenant-boundary audit against their actual production schema. Development RPC fixes must not be assumed to cover production.
 - Public booking creation and booking-driver-card lookup remain intentionally public RPCs; tenant routing and abuse/rate-limit controls need a separate review.
 - Bank reconciliation is a development backend foundation only. Bank statement import connector and user interface are not yet implemented.
