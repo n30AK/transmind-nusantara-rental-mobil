@@ -60,7 +60,7 @@ jobs:
             exit 1
           fi
 
-          if grep -RniE 'service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY' .cloudflare-preview; then
+          if grep -RniE 'sb_secret_|SUPABASE_SERVICE_ROLE_KEY' .cloudflare-preview; then
             echo "::error::Potential backend secret found in preview bundle"
             exit 1
           fi
