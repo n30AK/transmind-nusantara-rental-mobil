@@ -36,3 +36,34 @@ this change alone.
    constrain service-role requests.
 
 No production database was modified by preparing this migration.
+
+## Separate blocker — AI Edge Function service-role boundary
+
+The current `supabase/functions/transmind-ai/index.ts` creates a Supabase
+client with `SUPABASE_SERVICE_ROLE_KEY`. Its application-level request checks
+validate the HTTP method, exact Origin, and required body fields, but the
+handler does not call `auth.getUser()` or otherwise verify a user identity.
+The website caller in `ai-companion-customer-care.js` sends only
+`Content-Type: application/json` and a JSON body; it does not send an
+Authorization bearer token or an API key.
+
+Origin validation is a browser CORS control, not authentication. The actual
+deployed Edge Function gateway setting (`verify_jwt`) and live endpoint
+behavior have not been verified in this repository audit. Therefore this
+finding is a high-priority deployment/configuration blocker, not a claim that
+the live endpoint has been proven anonymously exploitable.
+
+Before enabling lead capture or customer-care writes:
+1. Inspect the deployed function's `verify_jwt` setting without changing it.
+2. Confirm gateway behavior for requests with no API key, anon key, invalid
+   bearer token, and valid user access token.
+3. Split public read-only assistant behavior from privileged CRM/customer-care
+   writes. Do not rely on Origin as authorization.
+4. For privileged writes, validate the user with `auth.getUser(token)` and
+   check a server-side permission/tenant membership before using service role.
+5. Add rate limits, payload limits, consent checks, audit logging, and tests.
+6. Do not place the service-role key in browser code or return it to clients.
+
+The RLS migration in this PR does not protect requests made with the
+service-role key because service role bypasses RLS. This is why the Edge
+Function boundary must be addressed independently.
