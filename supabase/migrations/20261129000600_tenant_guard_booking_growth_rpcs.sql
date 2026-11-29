@@ -19,10 +19,11 @@ begin
     return;
   end if;
 
-  select id,booking_code,organization_id,vehicle_type_id,status,start_at,end_at,buffer_minutes,vehicle_unit_id
+  select src.id,src.booking_code,src.organization_id,src.vehicle_type_id,src.status,
+         src.start_at,src.end_at,src.buffer_minutes,src.vehicle_unit_id
     into b
-    from public.bookings
-   where id=p_booking_id and organization_id=v_org
+    from public.bookings src
+   where src.id=p_booking_id and src.organization_id=v_org
    for update;
   if not found then
     return query select false,p_booking_id,null::text,p_vehicle_unit_id,null::text,null::text,null::text,null::text,'Booking not found in current organization'::text;
@@ -33,10 +34,10 @@ begin
     return;
   end if;
 
-  select id,unit_code,vehicle_type_id,organization_id,partner_id,source_type,status
+  select unit.id,unit.unit_code,unit.vehicle_type_id,unit.organization_id,unit.partner_id,unit.source_type,unit.status
     into u
-    from public.vehicle_units
-   where id=p_vehicle_unit_id and organization_id=v_org
+    from public.vehicle_units unit
+   where unit.id=p_vehicle_unit_id and unit.organization_id=v_org
    for update;
   if not found then
     return query select false,b.id,b.booking_code,p_vehicle_unit_id,null::text,null::text,b.status,b.status,'Vehicle unit not found in current organization'::text;
