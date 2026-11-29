@@ -170,11 +170,17 @@ jobs:
           PY
 
       - name: Validate live public SEO endpoints
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && vars.TRANSMIND_PUBLIC_BASE_URL != ''
         shell: bash
+        env:
+          TRANSMIND_PUBLIC_BASE_URL: ${{ vars.TRANSMIND_PUBLIC_BASE_URL }}
         run: |
           set -euo pipefail
-          base="https://transmindnusantararentalmobil.co.id"
+          base="${TRANSMIND_PUBLIC_BASE_URL%/}"
+          case "$base" in
+            https://*) ;;
+            *) echo "TRANSMIND_PUBLIC_BASE_URL must use HTTPS"; exit 1 ;;
+          esac
           for path in "/" "/robots.txt" "/sitemap.xml" "/rental-mobil-jakarta.html" "/rental-mobil-pariwisata-jabodetabek.html"; do
             code="$(curl -L -sS -o /tmp/tm-seo-body -w "%{http_code}" "$base$path")"
             test "$code" = "200" || { echo "Public endpoint failed: $path -> $code"; exit 1; }
@@ -182,6 +188,12 @@ jobs:
           curl -L -sS "$base/robots.txt" | grep -q "Sitemap: $base/sitemap.xml"
           curl -L -sS "$base/sitemap.xml" | grep -q "$base/"
           echo "Live public SEO endpoints are reachable."
+      - name: Explain live SEO check is not configured
+        if: github.event_name == 'schedule' && vars.TRANSMIND_PUBLIC_BASE_URL == ''
+        shell: bash
+        run: |
+          echo "Live-domain smoke test skipped: set the repository variable TRANSMIND_PUBLIC_BASE_URL after an owned public domain is configured."
+          echo "Static SEO, sitemap structure, internal links, AI, booking, and syntax checks still run."
 
       - name: Smoke-test a manually supplied preview URL
         if: github.event_name == 'workflow_dispatch'
