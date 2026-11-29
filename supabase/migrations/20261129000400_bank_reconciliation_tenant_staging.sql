@@ -231,7 +231,7 @@ returns table(success boolean, batch_id uuid, calculated_closing_balance numeric
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_org uuid;
   v_opening numeric;
