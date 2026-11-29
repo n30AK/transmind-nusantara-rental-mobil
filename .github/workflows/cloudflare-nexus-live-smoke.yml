@@ -1,0 +1,85 @@
+name: TransMind Cloudflare Nexus Live Smoke
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/cloudflare-nexus-live-smoke.yml"
+      - "nexus/**"
+      - "admin/nexus-app.html"
+      - "admin/nexus-app.js"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/cloudflare-nexus-live-smoke.yml"
+      - "nexus/**"
+      - "admin/nexus-app.html"
+      - "admin/nexus-app.js"
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: transmind-cloudflare-nexus-live-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Verifikasi aplikasi Nexus di Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Periksa halaman Nexus yang dipublikasikan
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://transmind-nusantara-rental-mobil.panaungan22.workers.dev"
+          page="$(mktemp)"
+          headers="$(mktemp)"
+          trap 'rm -f "$page" "$headers"' EXIT
+
+          status="000"
+          for attempt in {1..6}; do
+            status="$(curl --silent --show-error --location --max-time 25 \
+              --user-agent "TransMind-Nexus-Live-Smoke/1.0" \
+              --dump-header "$headers" --output "$page" --write-out "%{http_code}" \
+              "$base/nexus/" || true)"
+            echo "Percobaan $attempt: /nexus/ HTTP $status"
+            if [ "$status" = "200" ]; then break; fi
+            sleep 10
+          done
+
+          if [ "$status" != "200" ]; then
+            echo "::error::Aplikasi Nexus tidak mengembalikan HTTP 200 (HTTP $status)"
+            cat "$headers" || true
+            exit 1
+          fi
+
+          grep -Eiq '<title[^>]*>[^<]*TRANSMIND NEXUS' "$page" || {
+            echo "::error::Halaman merespons 200 tetapi judul aplikasi Nexus tidak ditemukan."
+            head -c 2000 "$page"
+            exit 1
+          }
+          grep -qi 'TRANSMIND NEXUS' "$page" || {
+            echo "::error::Konten inti Nexus tidak ditemukan."
+            exit 1
+          }
+          echo "Halaman Nexus aktif dan memuat identitas aplikasi."
+
+      - name: Periksa aset ikon Nexus
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://transmind-nusantara-rental-mobil.panaungan22.workers.dev/nexus/favicon.svg"
+          code="$(curl --silent --show-error --location --max-time 20 \
+            --user-agent "TransMind-Nexus-Live-Smoke/1.0" \
+            --output /tmp/transmind-nexus-favicon.svg --write-out "%{http_code}" "$url")"
+          test "$code" = "200" || {
+            echo "::error::Aset favicon Nexus gagal dimuat: HTTP $code"
+            exit 1
+          }
+          grep -q '<svg' /tmp/transmind-nexus-favicon.svg
+          echo "Aset favicon Nexus aktif."
