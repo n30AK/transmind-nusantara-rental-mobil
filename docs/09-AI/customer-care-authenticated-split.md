@@ -16,12 +16,14 @@ The two new Edge Functions are deployed only to development:
 - `transmind-ai-public`: `verify_jwt=false`, intentionally public and read/write-free.
 - `transmind-ai-crm`: `verify_jwt=true`, staff-only.
 
-## Accounting controls
+## Accounting and reconciliation controls
 
 - Journal posting requires a tenant organization, an open/reopened accounting period, at least two journal lines, balanced non-zero debit/credit totals, and ledger accounts belonging to the same organization (or a shared account).
 - Payment status transitions require a payment and its booking to share the same organization. Existing valid status transitions remain enforced.
 - Both transition functions remain executable only by `service_role`; `anon` and `authenticated` cannot call them directly.
 - AR/AP summary views use `security_invoker=true`; the acceptance test verifies that RLS hides other organizations.
+- Development now has a tenant-scoped bank reconciliation foundation: statement batches, statement lines, one-to-one matching against PAID payments/settlements, and a closing-balance check. Only finance managers in the current organization can match/finalize; finalized batches cannot be edited through browser RLS.
+- The bank reconciliation acceptance test reconciles a synthetic +Rp500.000 customer payment and -Rp150.000 partner settlement against a Rp1.000.000 opening balance, yielding Rp1.350.000 closing balance. All fixtures roll back.
 
 ## Release gate
 
@@ -36,4 +38,4 @@ Do not switch the production website endpoint or deploy these functions to produ
 
 - The current website config still targets the legacy production `transmind-ai` endpoint. It is intentionally unchanged so the live website is not pointed at a function that has not been deployed to production.
 - The public chat response currently uses deterministic guidance and does not calculate exact price/availability. This is deliberate until a safe public read model and rate limiting are provided.
-- Development database currently lacks the separate transaction/refund domain tables from later production work. Tests cover existing payments, journal, AR/AP, settlement, and accounting posting queue only.
+- Development database currently lacks the separate transaction/refund domain tables from later production work. Tests cover existing payments, journal, AR/AP, settlement, accounting posting queue, and the new staging reconciliation foundation. Refund lifecycle and a production bank-statement import connector remain unverified.
