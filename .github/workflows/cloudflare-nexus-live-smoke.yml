@@ -84,6 +84,22 @@ jobs:
           grep -q '<svg' /tmp/transmind-nexus-favicon.svg
           echo "Aset favicon Nexus aktif."
 
+
+      - name: Diagnosis root Worker (non-blocking)
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://transmind-nusantara-rental-mobil.panaungan22.workers.dev/"
+          body="$(mktemp)"
+          code="$(curl --silent --show-error --location --max-time 20 \
+            --user-agent "TransMind-Worker-Root-Diagnostic/1.0" \
+            --output "$body" --write-out "%{http_code}" "$url" || true)"
+          if [ "$code" = "200" ] && grep -qi 'Transmind' "$body"; then
+            echo "Root Worker OK: HTTP $code"
+          else
+            echo "::warning::Root Worker belum menyajikan halaman utama (HTTP $code); route /nexus/ diuji terpisah."
+          fi
+          rm -f "$body"
       - name: Diagnosis domain utama (non-blocking)
         shell: bash
         run: |
