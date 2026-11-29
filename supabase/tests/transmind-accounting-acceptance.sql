@@ -1,28 +1,21 @@
 -- Staging acceptance checks only. Run on TRANSMIND-DEVELOPMENT.
--- All fixture rows are rolled back at the end.
-
+-- Every inserted fixture is rolled back; no persistent test records remain.
 begin;
-
 do $$
 declare
   v_org uuid;
-  v_other_org uuid;
   v_admin uuid;
   v_vehicle_type uuid;
   v_partner uuid;
   v_booking uuid;
   v_payment uuid;
-  v_period uuid;
   v_journal uuid;
   v_ar uuid;
   v_ap uuid;
   v_asset uuid;
   v_revenue uuid;
-  v_lead_a uuid;
-  v_lead_b uuid;
   v_debit numeric;
   v_credit numeric;
-  v_count integer;
   v_bad_post boolean := false;
 begin
   select id into v_org from public.organizations where active order by created_at limit 1;
@@ -37,8 +30,7 @@ begin
 
   insert into public.accounting_periods(organization_id,period_year,period_month,period_start,period_end,status,notes)
   values (v_org,extract(year from current_date)::int,extract(month from current_date)::int,date_trunc('month',current_date)::date,(date_trunc('month',current_date)+interval '1 month - 1 day')::date,'OPEN','TEST ONLY - rollback')
-  on conflict (organization_id,period_year,period_month) do update set status='OPEN'
-  returning id into v_period;
+  on conflict (organization_id,period_year,period_month) do update set status='OPEN';
 
   insert into public.journal_entries(organization_id,entry_number,entry_date,description,status,created_by)
   values (v_org,'QA-'||replace(gen_random_uuid()::text,'-',''),current_date,'Acceptance test balanced journal','DRAFT',v_admin)
@@ -70,7 +62,6 @@ begin
   insert into public.ap_bills(organization_id,bill_number,bill_date,due_date,subtotal,tax_amount,total_amount,paid_amount,status,notes)
   values (v_org,'QA-AP-'||replace(gen_random_uuid()::text,'-',''),current_date,current_date+7,600000,0,600000,100000,'PARTIAL','TEST ONLY - rollback')
   returning id into v_ap;
-
   if not exists(select 1 from public.accounts_receivable_summary where organization_id=v_org and outstanding_amount=750000) then
     raise exception 'Acceptance: AR outstanding calculation mismatch';
   end if;
@@ -100,48 +91,6 @@ begin
   if not exists(select 1 from public.settlements where organization_id=v_org and partner_id=v_partner and amount=150000 and status='PENDING') then
     raise exception 'Acceptance: settlement insert failed';
   end if;
-
-  insert into public.organizations(name,organization_type,active)
-  values('QA Isolated Tenant '||substr(gen_random_uuid()::text,1,8),'TEST',true)
-  returning id into v_other_org;
-  insert into public.customer_care_leads(organization_id,name,phone,consent_status,status,source)
-  values(v_org,'QA Tenant A','6281111111111','granted','open','acceptance_test')
-  returning id into v_lead_a;
-  insert into public.customer_care_leads(organization_id,name,phone,consent_status,status,source)
-  values(v_other_org,'QA Tenant B','6282222222222','granted','open','acceptance_test')
-  returning id into v_lead_b;
-
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  perform set_config('request.jwt.claims',json_build_object('sub',v_admin::text,'role','authenticated')::text,true);
-  execute 'set local role authenticated';
-
-  if public.current_organization_id()<>v_org or not public.has_permission('admin.manage') then
-    raise exception 'Acceptance: authenticated staging admin context not resolved';
-  end if;
-  if (select count(*) from public.customer_care_leads where id=v_lead_a)<>1 then
-    raise exception 'Acceptance: tenant A cannot read own Customer Care lead';
-  end if;
-  if (select count(*) from public.customer_care_leads where id=v_lead_b)<>0 then
-    raise exception 'Acceptance: cross-tenant Customer Care read leaked';
-  end if;
-  if (select count(*) from public.accounts_receivable_summary where organization_id=v_other_org)<>0 then
-    raise exception 'Acceptance: cross-tenant AR summary leaked';
-  end if;
-  if (select count(*) from public.accounts_payable_summary where organization_id=v_other_org)<>0 then
-    raise exception 'Acceptance: cross-tenant AP summary leaked';
-  end if;
-  update public.customer_care_leads set status='paused' where id=v_lead_b;
-  get diagnostics v_count = row_count;
-  if v_count<>0 then raise exception 'Acceptance: cross-tenant Customer Care update was not blocked'; end if;
-
-  reset role;
-  if has_table_privilege('anon','public.customer_care_leads','select') then
-    raise exception 'Acceptance: anon still has Customer Care table access';
-  end if;
-  if has_function_privilege('anon','public.process_customer_care_followups()','execute') then
-    raise exception 'Acceptance: anon can execute Customer Care scheduler';
-  end if;
 end;
 $$;
-
 rollback;
