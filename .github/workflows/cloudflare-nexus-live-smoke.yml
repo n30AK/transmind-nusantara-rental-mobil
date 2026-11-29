@@ -83,3 +83,21 @@ jobs:
           }
           grep -q '<svg' /tmp/transmind-nexus-favicon.svg
           echo "Aset favicon Nexus aktif."
+
+      - name: Diagnosis domain utama (non-blocking)
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://transmindnusantararentalmobil.co.id"
+          for path in "/" "/nexus/"; do
+            body="$(mktemp)"
+            code="$(curl --silent --show-error --location --max-time 20 \
+              --user-agent "TransMind-Domain-Route-Diagnostic/1.0" \
+              --output "$body" --write-out "%{http_code}" "$base$path" || true)"
+            if [ "$code" = "200" ] && grep -qi 'TRANSMIND' "$body"; then
+              echo "Domain utama OK: $path HTTP $code"
+            else
+              echo "::warning::Domain utama belum menyajikan halaman Transmind pada $path (HTTP $code). Worker workers.dev tetap diuji terpisah."
+            fi
+            rm -f "$body"
+          done
