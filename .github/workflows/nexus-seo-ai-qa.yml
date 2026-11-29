@@ -71,6 +71,9 @@ jobs:
           grep -q 'organization_id' supabase/migrations/20261129000200_customer_care_tenant_staging.sql
           grep -q 'rollback;' supabase/tests/transmind-accounting-acceptance.sql
           grep -q 'rollback;' supabase/tests/customer-care-rls-acceptance.sql
+          grep -q 'bank_reconciliation_batches' supabase/migrations/20261129000400_bank_reconciliation_tenant_staging.sql
+          grep -q 'finalize_bank_reconciliation_batch' supabase/migrations/20261129000400_bank_reconciliation_tenant_staging.sql
+          grep -q 'rollback;' supabase/tests/bank-reconciliation-acceptance.sql
       - run: deno check supabase/functions/transmind-ai/index.ts
       - run: deno check supabase/functions/transmind-ai-public/index.ts
       - run: deno check supabase/functions/transmind-ai-crm/index.ts
