@@ -3,7 +3,7 @@
 begin;
 select set_config(
   'request.jwt.claim.sub',
-  (select id::text from public.profiles p join public.roles r on r.id=p.role_id where p.active and r.code='ADMIN' order by p.created_at limit 1),
+  (select p.id::text from public.profiles p join public.roles r on r.id=p.role_id where p.active and r.code='ADMIN' order by p.created_at limit 1),
   true
 );
 select set_config(
