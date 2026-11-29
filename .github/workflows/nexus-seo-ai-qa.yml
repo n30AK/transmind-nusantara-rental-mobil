@@ -4,10 +4,17 @@ on:
     branches: ["main"]
   schedule:
     - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "HTTPS Cloudflare Pages preview URL or approved test URL"
+        required: true
+        type: string
   pull_request:
     branches: ["main"]
     paths:
       - "index.html"
+      - ".github/workflows/nexus-seo-ai-qa.yml"
       - "demand/**"
       - "rental-mobil-*.html"
       - "panduan-*.html"
@@ -133,6 +140,7 @@ jobs:
           PY
 
       - name: Validate live public SEO endpoints
+        if: github.event_name == 'schedule'
         shell: bash
         run: |
           set -euo pipefail
@@ -144,6 +152,59 @@ jobs:
           curl -L -sS "$base/robots.txt" | grep -q "Sitemap: $base/sitemap.xml"
           curl -L -sS "$base/sitemap.xml" | grep -q "$base/"
           echo "Live public SEO endpoints are reachable."
+
+      - name: Smoke-test a manually supplied preview URL
+        if: github.event_name == 'workflow_dispatch'
+        shell: python
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          import os
+          import urllib.parse
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          raw = os.environ.get('TARGET_URL', '').strip()
+          parsed = urllib.parse.urlparse(raw)
+          if parsed.scheme != 'https' or not parsed.netloc or parsed.username or parsed.password:
+              raise SystemExit('TARGET_URL must be a valid HTTPS URL without embedded credentials')
+          base = raw.rstrip('/')
+
+          def get(path):
+              req = urllib.request.Request(base + path, headers={'User-Agent': 'Transmind-Preview-Smoke/1.0'})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return response.status, response.read()
+
+          for path in ('/', '/robots.txt', '/sitemap.xml'):
+              status, body = get(path)
+              if status != 200:
+                  raise SystemExit(f'{path}: HTTP {status}')
+              print(f'Preview OK: {path} HTTP {status}')
+
+          _, robots_bytes = get('/robots.txt')
+          robots = robots_bytes.decode('utf-8', errors='replace')
+          if 'Sitemap:' not in robots:
+              raise SystemExit('Preview robots.txt has no Sitemap directive')
+
+          _, sitemap_bytes = get('/sitemap.xml')
+          root = ET.fromstring(sitemap_bytes)
+          ns = {'sm': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+          locs = [node.text.strip() for node in root.findall('sm:url/sm:loc', ns) if node.text]
+          if not locs:
+              raise SystemExit('Preview sitemap contains no URLs')
+
+          # Check sitemap paths against the preview hostname, not production.
+          paths = []
+          for loc in locs[:10]:
+              item = urllib.parse.urlparse(loc)
+              if item.scheme not in ('http', 'https') or not item.path.startswith('/'):
+                  raise SystemExit(f'Invalid sitemap URL: {loc}')
+              paths.append(item.path)
+          for path in dict.fromkeys(paths):
+              status, _ = get(path)
+              if status != 200:
+                  raise SystemExit(f'Preview sitemap page {path}: HTTP {status}')
+              print(f'Preview page OK: {path}')
 
       - name: Validate SEO metadata quality
         shell: bash
