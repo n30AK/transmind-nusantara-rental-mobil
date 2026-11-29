@@ -97,14 +97,33 @@ using (
 );
 
 drop policy if exists bank_reconciliation_batches_manage on public.bank_reconciliation_batches;
-create policy bank_reconciliation_batches_manage
-on public.bank_reconciliation_batches for all to authenticated
+drop policy if exists bank_reconciliation_batches_insert on public.bank_reconciliation_batches;
+drop policy if exists bank_reconciliation_batches_update on public.bank_reconciliation_batches;
+drop policy if exists bank_reconciliation_batches_delete on public.bank_reconciliation_batches;
+create policy bank_reconciliation_batches_insert
+on public.bank_reconciliation_batches for insert to authenticated
+with check (
+  organization_id = (select public.current_organization_id())
+  and status = 'DRAFT'
+  and coalesce((select public.has_permission('finance.manage')), false)
+);
+create policy bank_reconciliation_batches_update
+on public.bank_reconciliation_batches for update to authenticated
 using (
   organization_id = (select public.current_organization_id())
+  and status = 'DRAFT'
   and coalesce((select public.has_permission('finance.manage')), false)
 )
 with check (
   organization_id = (select public.current_organization_id())
+  and status = 'DRAFT'
+  and coalesce((select public.has_permission('finance.manage')), false)
+);
+create policy bank_reconciliation_batches_delete
+on public.bank_reconciliation_batches for delete to authenticated
+using (
+  organization_id = (select public.current_organization_id())
+  and status = 'DRAFT'
   and coalesce((select public.has_permission('finance.manage')), false)
 );
 
@@ -122,10 +141,22 @@ on public.bank_statement_lines for all to authenticated
 using (
   organization_id = (select public.current_organization_id())
   and coalesce((select public.has_permission('finance.manage')), false)
+  and exists (
+    select 1 from public.bank_reconciliation_batches b
+    where b.id = bank_statement_lines.batch_id
+      and b.organization_id = bank_statement_lines.organization_id
+      and b.status = 'DRAFT'
+  )
 )
 with check (
   organization_id = (select public.current_organization_id())
   and coalesce((select public.has_permission('finance.manage')), false)
+  and exists (
+    select 1 from public.bank_reconciliation_batches b
+    where b.id = bank_statement_lines.batch_id
+      and b.organization_id = bank_statement_lines.organization_id
+      and b.status = 'DRAFT'
+  )
 );
 
 revoke all on public.bank_reconciliation_batches, public.bank_statement_lines from anon;
@@ -198,9 +229,9 @@ $$;
 create or replace function public.finalize_bank_reconciliation_batch(p_batch_id uuid)
 returns table(success boolean, batch_id uuid, calculated_closing_balance numeric)
 language plpgsql
-security invoker
+security definer
 set search_path = ''
-as $$
+as $
 declare
   v_org uuid;
   v_opening numeric;
