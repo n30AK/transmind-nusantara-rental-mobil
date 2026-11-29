@@ -63,9 +63,12 @@ Origin validation is a browser CORS control, not authentication. Read-only inspe
 confirmed the deployed `transmind-ai` Edge Function is ACTIVE (version 12)
 with `verify_jwt: false`. Its current deployed source uses
 `SUPABASE_SERVICE_ROLE_KEY` and performs CRM/customer-care writes. The
-browser caller sends no user Authorization bearer token. This is a confirmed
-missing gateway-JWT requirement combined with privileged server-side
-operations. It is a high-priority security blocker; no exploit test or
+deployed source hash (`0a42cd50…`) differs from the repository's current
+`main` source blob (`b74c8156…`), and the live version does not contain
+several customer-recovery/lead-scoring changes present in the repository.
+This is deployment drift in addition to the missing gateway-JWT requirement.
+The browser caller sends no user Authorization bearer token. This is a
+confirmed security and release-readiness blocker; no exploit test or
 unauthorized write was performed.
 
 Before enabling lead capture or customer-care writes:
