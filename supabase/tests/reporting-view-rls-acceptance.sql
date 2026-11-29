@@ -60,11 +60,24 @@ begin
   perform set_config('test.reporting_unit_code',(select unit_code from public.vehicle_units where id=v_unit),true);
   perform set_config('test.reporting_partner_code',(select partner_code from public.partners where id=v_partner),true);
   perform set_config('test.reporting_prospect_name','QA Reporting Prospect',true);
+  perform set_config('test.reporting_booking_id',v_booking::text,true);
+  perform set_config('test.reporting_unit_id',v_unit::text,true);
 end;
 $$;
 
 set local role authenticated;
+with cross_tenant_transition as (
+  select * from public.nexus_transition_booking(current_setting('test.reporting_booking_id')::uuid,'CONFIRMED')
+),
+cross_tenant_assignment as (
+  select * from public.nexus_assign_booking_unit(current_setting('test.reporting_booking_id')::uuid,current_setting('test.reporting_unit_id')::uuid)
+)
 select
+  (select success from cross_tenant_transition) as cross_tenant_booking_transition_succeeded,
+  (select success from cross_tenant_assignment) as cross_tenant_booking_assignment_succeeded,
+  has_function_privilege('authenticated','public.nexus_autoroute_growth_sales_for_org(uuid)','execute') as auth_can_run_cross_org_autoroute,
+  has_function_privilege('service_role','public.nexus_autoroute_growth_sales_for_org(uuid)','execute') as service_can_run_cross_org_autoroute,
+  has_function_privilege('authenticated','public.nexus_build_growth_sales_actions()','execute') as auth_can_run_global_growth_builder,
   public.has_permission('booking.view') as can_view_bookings,
   public.has_permission('customer.view') as can_view_customers,
   public.has_permission('fleet.view') as can_view_fleet,
