@@ -19,6 +19,11 @@ on:
       - "rental-mobil-*.html"
       - "panduan-*.html"
       - "supabase/functions/transmind-ai/**"
+      - "supabase/functions/transmind-ai-public/**"
+      - "supabase/functions/transmind-ai-crm/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "nexus/accounting-arap.js"
       - "docs/08-SEO-GROWTH/**"
       - "docs/09-AI/**"
       - "nexus/**"
@@ -54,7 +59,21 @@ jobs:
         uses: denoland/setup-deno@v1
         with:
           deno-version: v2.x
+      - name: Check public AI endpoint has no CRM privileges
+        shell: bash
+        run: |
+          set -euo pipefail
+          ! grep -q 'SUPABASE_SERVICE_ROLE_KEY' supabase/functions/transmind-ai-public/index.ts
+          ! grep -q 'customer_care_' supabase/functions/transmind-ai-public/index.ts
+          grep -q 'auth.getUser(token)' supabase/functions/transmind-ai-crm/index.ts
+          grep -q 'admin.manage' supabase/functions/transmind-ai-crm/index.ts
+          grep -q 'current_organization_id' supabase/functions/transmind-ai-crm/index.ts
+          grep -q 'organization_id' supabase/migrations/20261129000200_customer_care_tenant_staging.sql
+          grep -q 'rollback;' supabase/tests/transmind-accounting-acceptance.sql
+          grep -q 'rollback;' supabase/tests/customer-care-rls-acceptance.sql
       - run: deno check supabase/functions/transmind-ai/index.ts
+      - run: deno check supabase/functions/transmind-ai-public/index.ts
+      - run: deno check supabase/functions/transmind-ai-crm/index.ts
       - name: Validate browser JavaScript syntax
         shell: bash
         run: |
