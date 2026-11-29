@@ -30,7 +30,7 @@ create table if not exists public.customer_care_leads (
   updated_at timestamptz not null default now(),
   unique (organization_id, id),
   foreign key (customer_id, organization_id)
-    references public.customers (id, organization_id) on delete set null
+    references public.customers (id, organization_id) on delete restrict
 );
 create index if not exists customer_care_leads_org_status_idx
   on public.customer_care_leads (organization_id, status, created_at desc);
@@ -73,7 +73,7 @@ create table if not exists public.customer_care_learning (
   outcome text,
   created_at timestamptz not null default now(),
   foreign key (organization_id, lead_id)
-    references public.customer_care_leads (organization_id, id) on delete set null
+    references public.customer_care_leads (organization_id, id) on delete cascade
 );
 create index if not exists customer_care_learning_org_type_idx
   on public.customer_care_learning (organization_id, signal_type, created_at desc);
