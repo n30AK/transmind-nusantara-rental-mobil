@@ -21,6 +21,8 @@ on:
       - "supabase/functions/transmind-ai/**"
       - "supabase/functions/transmind-ai-public/**"
       - "supabase/functions/transmind-ai-crm/**"
+      - "supabase/staging-functions/**"
+      - "supabase/staging-migrations/**"
       - "supabase/migrations/**"
       - "supabase/tests/**"
       - "nexus/accounting-arap.js"
@@ -65,18 +67,21 @@ jobs:
           set -euo pipefail
           ! grep -q 'SUPABASE_SERVICE_ROLE_KEY' supabase/functions/transmind-ai-public/index.ts
           ! grep -q 'customer_care_' supabase/functions/transmind-ai-public/index.ts
-          grep -q 'auth.getUser(token)' supabase/functions/transmind-ai-crm/index.ts
-          grep -q 'admin.manage' supabase/functions/transmind-ai-crm/index.ts
-          grep -q 'current_organization_id' supabase/functions/transmind-ai-crm/index.ts
-          grep -q 'organization_id' supabase/migrations/20261129000200_customer_care_tenant_staging.sql
+          grep -q 'auth.getUser(token)' supabase/staging-functions/transmind-ai-crm/index.ts
+          grep -q 'admin.manage' supabase/staging-functions/transmind-ai-crm/index.ts
+          grep -q 'current_organization_id' supabase/staging-functions/transmind-ai-crm/index.ts
+          grep -q 'organization_id' supabase/staging-migrations/20261129000200_customer_care_tenant_staging.sql
           grep -q 'rollback;' supabase/tests/transmind-accounting-acceptance.sql
           grep -q 'rollback;' supabase/tests/customer-care-rls-acceptance.sql
-          grep -q 'bank_reconciliation_batches' supabase/migrations/20261129000400_bank_reconciliation_tenant_staging.sql
-          grep -q 'finalize_bank_reconciliation_batch' supabase/migrations/20261129000400_bank_reconciliation_tenant_staging.sql
+          grep -q 'rollback;' supabase/tests/admin-role-escalation-acceptance.sql
+          grep -q 'rollback;' supabase/tests/reporting-view-rls-acceptance.sql
+          grep -q 'security_invoker = true' supabase/staging-migrations/20261129000500_tenant_scope_reporting_views.sql
+          grep -q 'bank_reconciliation_batches' supabase/staging-migrations/20261129000400_bank_reconciliation_tenant_staging.sql
+          grep -q 'finalize_bank_reconciliation_batch' supabase/staging-migrations/20261129000400_bank_reconciliation_tenant_staging.sql
           grep -q 'rollback;' supabase/tests/bank-reconciliation-acceptance.sql
       - run: deno check supabase/functions/transmind-ai/index.ts
       - run: deno check supabase/functions/transmind-ai-public/index.ts
-      - run: deno check supabase/functions/transmind-ai-crm/index.ts
+      - run: deno check supabase/staging-functions/transmind-ai-crm/index.ts
       - name: Validate browser JavaScript syntax
         shell: bash
         run: |
