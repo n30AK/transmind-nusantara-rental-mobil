@@ -15,10 +15,10 @@ set local role authenticated;
 do $$
 begin
   begin
-    perform public.nexus_admin_update_user_access(auth.uid(),'SUPER_ADMIN',true);
-    raise exception 'TEST FAILED: tenant ADMIN unexpectedly granted SUPER_ADMIN';
+    perform public.nexus_admin_update_user_access(auth.uid(),'OWNER',true);
+    raise exception 'TEST FAILED: tenant ADMIN unexpectedly granted OWNER';
   exception when others then
-    if position('Tenant administrator cannot grant SUPER_ADMIN' in sqlerrm)=0 then
+    if position('Only OWNER or SUPER_ADMIN can assign OWNER' in sqlerrm)=0 then
       raise;
     end if;
   end;
