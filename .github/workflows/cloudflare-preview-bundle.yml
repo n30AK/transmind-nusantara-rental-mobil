@@ -16,7 +16,7 @@ on:
       - "demand/**"
       - ".github/workflows/cloudflare-preview-bundle.yml"
   push:
-    branches: ["fix/cloudflare-safe-preview-bundle"]
+    branches: ["main", "fix/cloudflare-safe-preview-bundle"]
   workflow_dispatch:
 
 permissions:
