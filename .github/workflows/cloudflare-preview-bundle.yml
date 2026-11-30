@@ -1,0 +1,69 @@
+name: Cloudflare Preview Bundle QA
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "scripts/build-cloudflare-preview.mjs"
+      - "wrangler.jsonc"
+      - "index.html"
+      - "rental-mobil-*.html"
+      - "panduan-rental-mobil-*.html"
+      - "nexus/**"
+      - "css/**"
+      - "logo/**"
+      - "assets/**"
+      - "demand/**"
+      - ".github/workflows/cloudflare-preview-bundle.yml"
+  push:
+    branches: ["fix/cloudflare-safe-preview-bundle"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-preview-bundle-qa
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Uji paket publik Cloudflare Preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build allowlisted preview bundle
+        run: node scripts/build-cloudflare-preview.mjs
+
+      - name: Verify preview paths and exclude internal repository files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .cloudflare-preview/index.html
+          test -s .cloudflare-preview/nexus/index.html
+          test -s .cloudflare-preview/nexus/config.js
+          test -s .cloudflare-preview/css/style.css
+          test -s .cloudflare-preview/logo/transmind.png
+
+          for blocked in .github android android-partner admin docs supabase tests ui-next seo; do
+            if find ".cloudflare-preview" -type d -name "$blocked" -print -quit | grep -q .; then
+              echo "::error::Blocked directory found in preview bundle: $blocked"
+              exit 1
+            fi
+          done
+
+          if find .cloudflare-preview -type f \( -name '*.md' -o -name '*.map' -o -name 'config.example.js' \) | grep -q .; then
+            echo "::error::Internal documentation or source maps found in preview bundle"
+            exit 1
+          fi
+
+          if grep -RniE 'sb_secret_|SUPABASE_SERVICE_ROLE_KEY' .cloudflare-preview; then
+            echo "::error::Potential backend secret found in preview bundle"
+            exit 1
+          fi
+
+          echo "Preview bundle QA passed."
+          echo "Files included: $(find .cloudflare-preview -type f | wc -l)"
